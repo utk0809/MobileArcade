@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Match Challenge</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the challenge text */
+        .challenge-text {
+            font-size: 2.5rem;
+            font-weight: 700;
+            user-select: none;
+            cursor: default;
+            transition: color 0.5s;
+        }
+        /* Custom styles for the buttons */
+        .color-button {
+            padding: 1rem 2rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .color-button:active {
+            transform: scale(0.98);
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center p-4 font-sans">
+
+    <div id="gameContainer" class="bg-gray-800 p-8 sm:p-10 rounded-xl shadow-2xl w-full max-w-lg text-center">
+        <h1 class="text-3xl font-bold mb-2">Color Match</h1>
+        <div id="roomInfo" class="text-sm text-yellow-400 mb-6 font-mono">Loading...</div>
+
+        <div class="mb-10 p-6 bg-gray-700 rounded-lg shadow-inner">
+            <p class="text-lg mb-2">Click the button whose **text color** matches this word:</p>
+            <div id="challengeDisplay" class="challenge-text"></div>
+        </div>
+
+        <div id="buttonContainer" class="grid grid-cols-2 gap-4">
+            <!-- Buttons will be generated here -->
+        </div>
+
+        <div id="messageBox" class="mt-8 h-8 text-lg font-semibold"></div>
+    </div>
+
+    <script>
+        // --- GAME LOGIC ---
+
+        const COLORS = {
+            red: 'text-red-500',
+            blue: 'text-blue-500',
+            green: 'text-green-500',
+            yellow: 'text-yellow-500'
+        };
+        const COLOR_NAMES = Object.keys(COLORS);
+        const challengeDisplay = document.getElementById('challengeDisplay');
+        const buttonContainer = document.getElementById('buttonContainer');
+        const messageBox = document.getElementById('messageBox');
+        const roomInfo = document.getElementById('roomInfo');
+        let currentChallenge = {};
+        let score = 0;
+
+        // Function to shuffle an array
+        const shuffle = (array) => {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        };
+
+        // Get URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const isRocketcrab = urlParams.get('rocketcrab') === 'true';
+        const roomCode = urlParams.get('roomCode') || 'LOCALDEV'; // Get the room code from the URL
+        const playerName = urlParams.get('name') || 'Player';
+        const isHost = urlParams.get('ishost') === 'true';
+
+        // Display room info
+        roomInfo.textContent = isRocketcrab
+            ? `🚀🦀 Party: ${roomCode} | You: ${playerName} (${isHost ? 'Host' : 'Player'})`
+            : `Local Dev Mode. Room: ${roomCode}`;
+
+        // Create a new game challenge
+        function createChallenge() {
+            // 1. Determine the correct color (what the player must match)
+            const correctColor = COLOR_NAMES[Math.floor(Math.random() * COLOR_NAMES.length)];
+            
+            // 2. Determine the displayed word (the text of the word)
+            const displayedWord = COLOR_NAMES[Math.floor(Math.random() * COLOR_NAMES.length)].toUpperCase();
+            
+            // 3. Set the text color based on the correct color
+            const correctTailwindClass = COLORS[correctColor];
+            
+            challengeDisplay.textContent = displayedWord;
+            challengeDisplay.className = `challenge-text ${correctTailwindClass}`;
+
+            currentChallenge = {
+                correctColor: correctColor
+            };
+
+            // 4. Set up the buttons
+            buttonContainer.innerHTML = '';
+            
+            const buttonOrder = [...COLOR_NAMES];
+            shuffle(buttonOrder);
+
+            buttonOrder.forEach(color => {
+                const button = document.createElement('button');
+                button.textContent = color.toUpperCase();
+                
+                // Assign a color class that is *different* from the button text, creating the challenge
+                const buttonColorClass = COLORS[COLOR_NAMES[Math.floor(Math.random() * COLOR_NAMES.length)]];
+                
+                button.className = `color-button w-full ${buttonColorClass} bg-gray-700 hover:bg-gray-600`;
+                button.dataset.color = color;
+                
+                button.addEventListener('click', handleGuess);
+                buttonContainer.appendChild(button);
+            });
+        }
+
+        // Handle a button click/guess
+        function handleGuess(event) {
+            const guessedColor = event.target.dataset.color;
+            const correctColor = currentChallenge.correctColor;
+
+            if (guessedColor === correctColor) {
+                score++;
+                messageBox.className = 'mt-8 h-8 text-lg font-semibold text-green-400';
+                messageBox.textContent = `Correct! Score: ${score}`;
+            } else {
+                score = Math.max(0, score - 1); // Subtract score, but not below 0
+                messageBox.className = 'mt-8 h-8 text-lg font-semibold text-red-400';
+                messageBox.textContent = `Wrong! The correct color was ${correctColor.toUpperCase()}. Score: ${score}`;
+            }
+
+            // Move to the next challenge immediately
+            setTimeout(createChallenge, 700);
+        }
+
+        // Start the game
+        createChallenge();
+
+    </script>
+</body>
+</html>
